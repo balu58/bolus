@@ -32,11 +32,11 @@ p{margin:0 0 8px}
 
 /* IOB hero */
 .iob{background:var(--surface);border-radius:20px;padding:16px 16px 10px;border:1px solid var(--line)}
-.iob-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.iob-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .iob-value{font-size:3.4rem;font-weight:700;line-height:1;letter-spacing:-.02em}
 .iob-unit{font-size:1rem;color:var(--muted);margin-left:4px;font-weight:400}
 .iob-cmp{font-size:.86rem;color:var(--muted);text-align:right;margin-top:4px}
-.iob-side{text-align:right}
+.iob-side{text-align:right;margin-top:-.5rem}
 .iob-top > div:first-child{white-space:nowrap}
 .cgm{display:inline-flex;align-items:baseline;gap:6px;border:1px solid var(--line);border-radius:10px;padding:3px 10px;margin-bottom:6px;font-size:.92rem;white-space:nowrap}
 .cgm b{font-size:1.5rem}
@@ -66,6 +66,8 @@ input.masked{-webkit-text-security:disc}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{font:inherit;font-size:.82rem;border:0;background:transparent;color:var(--muted);padding:6px 10px;min-height:34px}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+@media(max-width:420px){.seg button{padding-left:5px;padding-right:5px}}
+@media(max-width:380px){.iob-top{flex-wrap:wrap}.iob-side{width:100%;margin-top:0}}
 .kebtns{display:flex;gap:6px;margin-top:6px}
 .kebtns button{font:inherit;font-size:1rem;flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;min-height:38px}
 /* Beschriftung mit kleinem Link-Button rechts daneben – gleiche Höhe wie ein normales Label */
