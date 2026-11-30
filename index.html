@@ -68,23 +68,26 @@ input.masked{-webkit-text-security:disc}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
 @media(max-width:420px){.seg button{padding-left:5px;padding-right:5px}}
 @media(max-width:380px){.iob-top{flex-wrap:wrap}.iob-side{width:100%;margin-top:0}}
-.kebtns{display:flex;gap:6px;margin-top:6px}
-.kebtns button{font:inherit;font-size:1rem;flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;min-height:38px}
+.ke-open{font:inherit;font-size:1.25rem;width:100%;min-height:48px;padding:10px 12px;text-align:left;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.ke-open.empty{color:var(--muted)}
+.ke-open:focus-visible{outline:3px solid var(--accent-soft);outline-offset:1px;border-color:var(--accent)}
+.ke-keypad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.ke-key{font:inherit;font-size:1.25rem;min-height:52px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;touch-action:manipulation}
+.ke-key.utility{font-size:.95rem;color:var(--accent)}
+.ke-preview{min-height:1.4em;margin:8px 0 0;text-align:right;font-size:.9rem}
+.ke-preview.invalid{color:var(--red)}
 /* Beschriftung mit kleinem Link-Button rechts daneben – gleiche Höhe wie ein normales Label */
 .lblrow{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}
 .lblrow label{margin-bottom:0}
 .linkbtn{font:inherit;font-size:.78rem;line-height:1.2;padding:0;margin:0;border:0;background:none;color:var(--accent);cursor:pointer;white-space:nowrap}
 .linkbtn:active{opacity:.6}
-.kerow{grid-column:1/-1;margin-top:-6px}
 .injacts{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto}
 .injacts button{min-height:36px;padding:4px 6px}
 input.missing{border-color:var(--red);background:var(--red-soft)}
-.kerow .kebtns{margin-top:0}
-.kebtns button{min-height:42px;font-size:1.1rem}
 .foodpick{font:inherit;font-size:.92rem;width:100%;margin-top:6px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:10px;min-height:38px}
 .picklist{max-height:50vh;overflow-y:auto;margin-top:8px}
 .picklist li{cursor:pointer}
-.calcitems{font-size:.8rem;color:var(--muted);margin-top:2px}
+.calcitems{font-size:.8rem;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
 .exprhint{font-size:.82rem;color:var(--muted);min-height:1.2em;margin-top:2px}
 .suggest button{white-space:nowrap;flex:0 0 auto}
 .suggest-info{text-align:right;color:var(--muted);max-width:45%}
@@ -210,14 +213,10 @@ textarea{width:100%;min-height:140px;font:inherit;font-size:.85rem;background:va
       <div class="slots" id="slots" role="group" aria-label="Tageszeit"></div>
       <div class="fields">
         <div><label for="bz">BZ (mg/dl)</label><input id="bz" inputmode="numeric" autocomplete="off" placeholder="z. B. 144"><div class="bzsrc" id="bzSrc"></div></div>
-        <div><div class="lblrow"><label for="ke">KE</label><button type="button" class="linkbtn" id="openCarbScannerBtn">aus Foto</button><button type="button" class="linkbtn" id="kePick"> Essentabelle</button></div><input id="ke" inputmode="decimal" autocomplete="off" placeholder="z. B. 4,2*0,88">
-          <div class="exprhint" id="keHint"></div></div>
-        <div class="kerow">
-          <div class="kebtns"><button type="button" data-ins="*" aria-label="mal">×</button><button type="button"
-              data-ins="/" aria-label="geteilt">÷</button><button type="button" data-ins="+"
-              aria-label="plus">+</button><button type="button" data-ins="-" aria-label="minus">−</button><button type="button" data-ins="("
-              aria-label="Klammer auf">(</button><button type="button" data-ins=")" aria-label="Klammer zu">)</button></div>
-          <div class="calcitems" id="keItems"></div></div>
+        <div><div class="lblrow"><label for="keOpen">KE</label><button type="button" class="linkbtn" id="openCarbScannerBtn">aus Foto</button><button type="button" class="linkbtn" id="kePick"> Essentabelle</button></div>
+          <button type="button" class="ke-open empty" id="keOpen" aria-haspopup="dialog" aria-label="KE eingeben">KE eingeben</button>
+          <input id="ke" type="hidden" autocomplete="off">
+          <div class="exprhint" id="keHint"></div><div class="calcitems" id="keItems"></div></div>
         <div class="pctfield"><label for="pct">Auf-/Abschlag (%)</label>
           <div class="pctctl"><button type="button" class="step" id="pctMinus" aria-label="5 Prozent weniger">−</button><input id="pct" inputmode="text" autocomplete="off"><button type="button" class="step" id="pctPlus" aria-label="5 Prozent mehr">+</button></div>
         </div>
