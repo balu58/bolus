@@ -2,7 +2,7 @@
 "use strict";
 // ===== Versionsnummer: bei jeder neuen Version NUR HIER ändern =====
 // Schema: neue Funktionen = ganze Zahl (z. B. "11"), Fehlerkorrekturen = Unterversion (z. B. "11.1")
-var APP_VERSION = "18.1";
+var APP_VERSION = "19.0";
 // ---------- Defaults ----------
 var DEFAULT_SETTINGS = {
   slots:[
@@ -212,6 +212,11 @@ function calc(){
 }
 
 function renderCalc(){
+  var keEntry = document.getElementById("keOpen");
+  var keExpression = document.getElementById("ke").value.trim();
+  keEntry.textContent = keExpression || "KE eingeben";
+  keEntry.classList.toggle("empty", !keExpression);
+  keEntry.setAttribute("aria-label", keExpression ? "KE: "+keExpression+". Taschenrechner öffnen" : "KE eingeben");
   var r = calc(), box = document.getElementById("result");
   box.innerHTML = "";
   var injU = document.getElementById("injU");
@@ -476,6 +481,77 @@ function actions(okText, onOk, danger){
   var c = el("button",{class:"secondary",type:"button"},"Abbrechen"); c.addEventListener("click", closeDlg);
   var o = el("button",{class:danger?"danger":"primary",type:"button"}, okText); o.addEventListener("click", onOk);
   a.appendChild(c); a.appendChild(o); return a;
+}
+function keCalculatorDlg(){
+  var current = document.getElementById("ke").value;
+  openDlg(function(d){
+    d.appendChild(el("h2",{style:"margin-top:0"},"KE berechnen"));
+    var label = el("label",{for:"keCalcExpr"},"Ausdruck (KE)");
+    var expr = el("input",{id:"keCalcExpr",type:"text",inputmode:"none",autocomplete:"off",autocapitalize:"off",spellcheck:"false"});
+    expr.value = current;
+    d.appendChild(label); d.appendChild(expr);
+    var preview = el("p",{class:"ke-preview num","aria-live":"polite"});
+    d.appendChild(preview);
+    function updatePreview(){
+      var value = evalExpr(expr.value);
+      var invalid = expr.value.trim() && !isFinite(value);
+      preview.textContent = !expr.value.trim() ? "" : (invalid ? "Formel nicht lesbar" : "= "+fmt(value,2)+" KE");
+      preview.classList.toggle("invalid", !!invalid);
+    }
+    expr.addEventListener("input", updatePreview);
+    var keys = [
+      {label:"7",value:"7"},{label:"8",value:"8"},{label:"9",value:"9"},{label:"÷",value:"/",aria:"geteilt"},
+      {label:"4",value:"4"},{label:"5",value:"5"},{label:"6",value:"6"},{label:"×",value:"*",aria:"mal"},
+      {label:"1",value:"1"},{label:"2",value:"2"},{label:"3",value:"3"},{label:"−",value:"-",aria:"minus"},
+      {label:"(",value:"("},{label:"0",value:"0"},{label:")",value:")"},{label:"+",value:"+"},
+      {label:",",value:","},{label:"C",action:"clear",aria:"Alles löschen",utility:true},
+      {label:"⌫",action:"backspace",aria:"Letztes Zeichen löschen",utility:true},
+      {label:"=",action:"equals",aria:"Ausdruck berechnen",utility:true}
+    ];
+    var keypad = el("div",{class:"ke-keypad",role:"group","aria-label":"Taschenrechner"});
+    keys.forEach(function(key){
+      var button = el("button",{type:"button",class:"ke-key"+(key.utility?" utility":""),"aria-label":key.aria||key.label},key.label);
+      button.addEventListener("mousedown",function(e){ e.preventDefault(); });
+      button.addEventListener("click",function(){
+        var start = expr.selectionStart===null ? expr.value.length : expr.selectionStart;
+        var end = expr.selectionEnd===null ? expr.value.length : expr.selectionEnd;
+        if(key.action==="clear"){
+          expr.value = "";
+          start = end = 0;
+        }else if(key.action==="backspace"){
+          if(start===end && start>0) start--;
+          expr.value = expr.value.slice(0,start)+expr.value.slice(end);
+          end = start;
+        }else if(key.action==="equals"){
+          var value = evalExpr(expr.value);
+          if(isFinite(value)){
+            expr.value = fmt(value,2);
+            start = end = expr.value.length;
+          }
+        }else{
+          expr.value = expr.value.slice(0,start)+key.value+expr.value.slice(end);
+          start += key.value.length;
+          end = start;
+        }
+        expr.focus();
+        expr.setSelectionRange(start,end);
+        updatePreview();
+      });
+      keypad.appendChild(button);
+    });
+    d.appendChild(keypad);
+    d.appendChild(actions("Übernehmen",function(){
+      var ke = document.getElementById("ke");
+      ke.value = expr.value.trim();
+      ke.dispatchEvent(new Event("input",{bubbles:true}));
+      closeDlg();
+    }));
+    expr.addEventListener("keydown",function(e){
+      if(e.key==="Enter"){ e.preventDefault(); keypad.querySelector('[aria-label="Ausdruck berechnen"]').click(); }
+    });
+    updatePreview();
+    setTimeout(function(){ expr.focus(); expr.setSelectionRange(expr.value.length,expr.value.length); },50);
+  });
 }
 function confirmDlg(title, text, okText, onOk){
   openDlg(function(d){
@@ -1055,6 +1131,7 @@ function nowForInput(){ var d=new Date(); document.getElementById("injT").value 
 // Jede eigene Eingabe (auch Löschen) sperrt die automatische Übernahme bis Speichern/Abbrechen
 document.getElementById("bz").addEventListener("input", function(){ ui.bzDirty = true; ui.bzFromCgm = false; renderBzSrc(); renderCalc(); });
 document.getElementById("ke").addEventListener("input", renderCalc);
+document.getElementById("keOpen").addEventListener("click", keCalculatorDlg);
 var photoConversionInstalled = false;
 document.getElementById("openCarbScannerBtn").addEventListener("click", function(){
   if(photoConversionInstalled) return;
@@ -1093,10 +1170,6 @@ document.getElementById("clearLocalLog").addEventListener("click", function(){
     }
   );
 });
-document.querySelectorAll(".kebtns button").forEach(function(b){ b.addEventListener("mousedown", function(e){ e.preventDefault(); }); b.addEventListener("click", function(){
-  var i = document.getElementById("ke"); var a = i.selectionStart!=null ? i.selectionStart : i.value.length, z = i.selectionEnd!=null ? i.selectionEnd : i.value.length;
-  i.value = i.value.slice(0,a) + b.dataset.ins + i.value.slice(z); i.focus(); try{ i.setSelectionRange(a+1,a+1); }catch(e){} renderCalc();
-}); });
 function resetEntry(){
   ["bz","ke","injU"].forEach(function(id){ var i=document.getElementById(id); i.value=""; i.classList.remove("missing"); });
   document.getElementById("keHint").textContent=""; ui.calcItems=[];
