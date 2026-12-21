@@ -28,9 +28,9 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // Eigene Dateien: erst Netz (für Updates), sonst Offline-Kopie
+  // Eigene Dateien: Netz mit Cache-Neuprüfung, sonst Offline-Kopie
   if (url.origin === location.origin) {
-    e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; })
+    e.respondWith(fetch(req, {cache:"no-cache"}).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; })
       .catch(() => caches.match(req).then(r => {
         if (r) return r;
         if (req.mode === "navigate") return caches.match("./index.html");
