@@ -5,17 +5,17 @@ const VERSION = new URL(self.location.href).searchParams.get("v") || "0";
 const CACHE = "bolusrechner-v" + VERSION;
 const FILES = [
   "./",
-  "./index.html",
-  "./app.js",
-  "./storage.js",
-  "./bolus-theme.css",
-  "./carb-scanner-v3.js",
-  "./carb-dialog-v3.html",
   "./app-beispiel-v3.html",
-  "./manifest.webmanifest",
+  "./app.js",
+  "./bolus-theme.css",
+  "./carb-dialog-v3.html",
+  "./carb-scanner-v3.js",
   "./icon-180.png?v=4",
   "./icon-192.png?v=4",
-  "./icon-512.png?v=4"
+  "./icon-512.png?v=4",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./storage.js"
 ];
 
 self.addEventListener("install", e => {
