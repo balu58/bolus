@@ -2,7 +2,7 @@
 "use strict";
 // ===== Versionsnummer: bei jeder neuen Version NUR HIER ändern =====
 // Schema: neue Funktionen = ganze Zahl (z. B. "11"), Fehlerkorrekturen = Unterversion (z. B. "11.1")
-var APP_VERSION = "19.2";
+var APP_VERSION = "19.3";
 // ---------- Defaults ----------
 var DEFAULT_SETTINGS = {
   slots:[
@@ -182,6 +182,14 @@ function renderSlots(){
     b.addEventListener("click", function(){ ui.slot=i; ui.slotManual=true; renderSlots(); renderCalc(); });
     box.appendChild(b);
   });
+  centerSelectedSlot();
+}
+function centerSelectedSlot(){
+  var slots = document.getElementById("slots"), selected = slots.querySelector('.slot[aria-pressed="true"]');
+  if(!selected || !slots.clientWidth) return;
+  var slotCenter = selected.getBoundingClientRect().left + selected.offsetWidth/2;
+  var slotsCenter = slots.getBoundingClientRect().left + slots.clientWidth/2;
+  slots.scrollLeft += slotCenter-slotsCenter;
 }
 
 function calc(){
