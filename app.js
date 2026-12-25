@@ -2,7 +2,7 @@
 "use strict";
 // ===== Versionsnummer: bei jeder neuen Version NUR HIER ändern =====
 // Schema: neue Funktionen = ganze Zahl (z. B. "11"), Fehlerkorrekturen = Unterversion (z. B. "11.1")
-var APP_VERSION = "19.3";
+var APP_VERSION = "19.4";
 // ---------- Defaults ----------
 var DEFAULT_SETTINGS = {
   slots:[
@@ -1111,7 +1111,12 @@ function saveCgmForm(){
   var u = document.getElementById("cgmUrl").value.trim();
   var to = num(document.getElementById("cgmTimeout").value), po = num(document.getElementById("cgmPoll").value);
   var key = cleanSecret(document.getElementById("cgmKey").value);
-  if(!/^https:\/\//i.test(u)){ cgmFormError("Bitte eine https-Adresse eingeben"); return false; }
+  var parsedUrl;
+  try{ parsedUrl = new URL(u); }catch(e){ parsedUrl = null; }
+  var localHost = parsedUrl && ["localhost", "127.0.0.1", "[::1]", "::1"].indexOf(parsedUrl.hostname) !== -1;
+  if(!parsedUrl || (parsedUrl.protocol !== "https:" && !(parsedUrl.protocol === "http:" && localHost))){
+    cgmFormError("Bitte eine https-Adresse oder lokal http://localhost bzw. http://127.0.0.1 eingeben"); return false;
+  }
   if(!(to>=5 && to<=120)){ cgmFormError("Timeout: 5 bis 120 Sekunden"); return false; }
   if(!(po>=30 && po<=3600)){ cgmFormError("Polling: 30 bis 3600 Sekunden"); return false; }
   if(/^(github_pat_|ghp_)/.test(key)){ cgmFormError("Das ist ein GitHub-Token, kein API-Schlüssel"); return false; }

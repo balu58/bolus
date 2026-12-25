@@ -152,7 +152,8 @@ Bleibt das Feld leer, wird kein Header gesendet. Der Dienst sollte dann `X-Api-K
 Werte älter als 15 Minuten werden grau dargestellt und nicht mehr in den Rechner übernommen.
 
 **Voraussetzungen auf Seite des Dienstes:**
-- erreichbar über **https**
+- außerhalb des PCs erreichbar über **https**; für lokale Tests ist `http://localhost` bzw.
+  `http://127.0.0.1` erlaubt
 - **CORS** erlaubt: Antwort-Header `Access-Control-Allow-Origin: https://<benutzername>.github.io`
   (oder `*`) – sonst blockiert der Browser die Antwort („keine Verbindung (Internet oder CORS)“).
 - Kostenlose render.com-Dienste schlafen nach Inaktivität ein; der erste Abruf kann bis zu einer
