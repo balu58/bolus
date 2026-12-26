@@ -39,7 +39,7 @@ Bolusrechner für schnell wirksames Insulin als Web-App für das iPhone. Läuft 
 - **Carb-Scanner** zur Erkennung von Kohlenhydraten aus Fotos (Rechner → KE → „aus Foto“); dieselbe Scanner-Logik wird von der App und der [Beispielseite](app-beispiel-v3.html) verwendet
 - **Verlauf** mit einstellbarer Aufbewahrung (Einstellungen → Verlauf, Standard 3 Tage, bis 365); „Verlauf auf diesem Gerät leeren“ löscht nur die lokale Kopie. Synchronisierte Einträge können beim nächsten Abgleich zurückkehren
 - **Synchronisation** zwischen Geräten über ein privates GitHub-Repository (Tab **Zugang** – Zugangsdaten sind getrennt von den gesicherten Daten)
-- **Glukose-Sensor** über eigenen REST-Dienst: Anzeige mit Trendpfeil, automatische Übernahme als BZ
+- **Glukose-Sensor** über eigenen REST-Dienst: Anzeige mit Trendpfeil, automatische Übernahme als BZ und BZ-Verlauf (einstellbar 2–24 Stunden) zusammen mit der blauen IOB-Kurve (höchstens 4 Stunden); der BZ-Verlauf ist rot
 - **Datensicherung** der App-Daten als JSON-Datei (z. B. nach OneDrive), Wiederherstellen per Datei
 - **Browser-Speicher-Sicherung** optional verschlüsselt; daraus lassen sich auf der Beispielseite nur die Carb-API-Schlüssel übernehmen oder in der App die komplette lokale Konfiguration ersetzen
 
@@ -148,12 +148,19 @@ Bleibt das Feld leer, wird kein Header gesendet. Der Dienst sollte dann `X-Api-K
 `time` in Millisekunden seit 1.1.1970; `trend`: `flat`, `singleup`, `doubleup`, `fortyfiveup`,
 `singledown`, `doubledown`, `fortyfivedown`.
 
+Für das Diagramm kann derselbe Dienst bis zu 288 Messwerte der vergangenen 24 Stunden unter
+`/api/glucose-history` liefern:
+```json
+{ "success": true, "readings": [{ "value": 112, "trend": "flat", "time": 1792999887923 }] }
+```
+
 **Abruf:** beim Start, beim Zurückkehren in die App, im eingestellten Intervall und per Antippen der Anzeige.
 Werte älter als 15 Minuten werden grau dargestellt und nicht mehr in den Rechner übernommen.
 
 **Voraussetzungen auf Seite des Dienstes:**
 - außerhalb des PCs erreichbar über **https**; für lokale Tests ist `http://localhost` bzw.
-  `http://127.0.0.1` erlaubt
+  `http://127.0.0.1` erlaubt. Für einen LAN-Test muss die Bolus-Seite über die private PC-IP geöffnet
+  sein; HTTP zur gleichen privaten IP ist dann ebenfalls erlaubt.
 - **CORS** erlaubt: Antwort-Header `Access-Control-Allow-Origin: https://<benutzername>.github.io`
   (oder `*`) – sonst blockiert der Browser die Antwort („keine Verbindung (Internet oder CORS)“).
 - Kostenlose render.com-Dienste schlafen nach Inaktivität ein; der erste Abruf kann bis zu einer

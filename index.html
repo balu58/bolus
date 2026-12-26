@@ -203,7 +203,7 @@ textarea{width:100%;min-height:140px;font:inherit;font-size:.85rem;background:va
         <div class="iob-cmp" id="iobCmp"></div>
       </div>
     </div>
-    <svg id="curve" viewBox="0 0 340 110" role="img" aria-label="Verlauf des aktiven Insulins, 2 Stunden zurück bis 2 Stunden voraus"></svg>
+    <svg id="curve" viewBox="0 0 340 110" role="img" aria-label="Einstellbarer Glukoseverlauf und aktives Insulin bis maximal 4 Stunden"></svg>
   </section>
 
   <div class="block hidden" id="backupBanner" style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--yellow-soft)">
@@ -343,6 +343,8 @@ textarea{width:100%;min-height:140px;font:inherit;font-size:.85rem;background:va
       <h2 style="margin-top:0">Verlauf</h2>
       <div style="max-width:220px"><label for="keepDays">Aufbewahren (Tage)</label><input id="keepDays" inputmode="numeric" autocomplete="off"></div>
       <p class="muted small" style="margin-top:6px">Ältere Einträge werden beim nächsten Speichern bzw. Abgleich entfernt (1–365 Tage). Gilt auf allen synchronisierten Geräten.</p>
+      <div style="max-width:220px;margin-top:10px"><label for="chartHours">BZ-Verlauf in der Kurve (Std.)</label><input id="chartHours" inputmode="numeric" autocomplete="off"></div>
+      <p class="muted small" style="margin-top:6px">Darstellung der letzten 2 bis 24 Stunden. Die IOB-Kurve bleibt auf das gewählte bzw. maximale IOB-Fenster begrenzt.</p>
     </div>
     <div class="block">
       <h2 style="margin-top:0">Sicherung</h2>

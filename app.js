@@ -2,7 +2,7 @@
 "use strict";
 // ===== Versionsnummer: bei jeder neuen Version NUR HIER ändern =====
 // Schema: neue Funktionen = ganze Zahl (z. B. "11"), Fehlerkorrekturen = Unterversion (z. B. "11.1")
-var APP_VERSION = "19.4";
+var APP_VERSION = "20.0";
 // ---------- Defaults ----------
 var DEFAULT_SETTINGS = {
   slots:[
@@ -18,6 +18,7 @@ var DEFAULT_SETTINGS = {
   model:"profile",
   step:0.5,
   keepDays:3,
+  chartHours:8,
   exp:{preset:"ultra", peak:55, dur:360}
 };
 // Vorlagen für das Standardmodell (Loop/OpenAPS): Wirkmaximum und Wirkdauer in Minuten
@@ -56,6 +57,7 @@ function fixSettings(x){
   if(!x.exp || !(x.exp.peak>0) || !(x.exp.dur>0) || x.exp.peak >= x.exp.dur/2) x.exp = clone(DEFAULT_SETTINGS.exp);
   if(!(x.step>0)) x.step = 0.5;
   if(!(x.keepDays>=1 && x.keepDays<=365)) x.keepDays = 3;
+  if(!(x.chartHours>=2 && x.chartHours<=24)) x.chartHours = 8;
   if(!x.slots || !x.slots.length) x.slots = clone(DEFAULT_SETTINGS.slots);
   delete x.cmpJuggluco;
   return x;
@@ -153,25 +155,49 @@ function renderIOB(){
   cmp.textContent = Object.keys(MODEL_NAMES).filter(function(m){ return m!==ui.model; })
     .map(function(m){ return MODEL_NAMES[m]+": "+fmt(iobAt(now, fracFor(m))); }).join(" · ")+" IE";
   document.querySelectorAll(".seg button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.model===ui.model)); });
-  // curve -2h .. +2h
+  // Einstellbarer BZ-Verlauf plus aktive IOB fuer maximal 4 Stunden
   var W=340,H=110,top=8,bottom=88,left=4,right=336;
-  var pts=[], max=0, N=96;
-  for(var i=0;i<=N;i++){ var t=now-7200000+i*(14400000/N); var y=iobAt(t); pts.push([t,y]); if(y>max) max=y; }
-  max = Math.max(max, 1);
-  function X(i){ return left + (right-left)*i/N; }
-  function Y(y){ return bottom - (bottom-top)*y/max; }
-  var d="M"+X(0)+","+Y(pts[0][1]);
-  for(i=1;i<=N;i++) d+=" L"+X(i).toFixed(1)+","+Y(pts[i][1]).toFixed(1);
-  var area = d+" L"+right+","+bottom+" L"+left+","+bottom+" Z";
+  var chartHours=Math.min(24,Math.max(2,Number(state.settings.chartHours)||8));
+  var chartStart=now-chartHours*60*60*1000, chartEnd=now+4*60*60*1000;
+  function X(t){ return left+(right-left)*(t-chartStart)/(chartEnd-chartStart); }
+  var glucoseTop=400, glucoseBottom=40;
+  function glucoseY(y){ y=Math.max(glucoseBottom,Math.min(glucoseTop,y)); return bottom-(bottom-top)*(y-glucoseBottom)/(glucoseTop-glucoseBottom); }
+  var history=(cgm&&cgm.history)||[];
+  var glucose=""; var glucoseCount=0;
+  history.forEach(function(r){
+    if(!r || !isFinite(r.time) || !isFinite(r.value)) return;
+    if(r.time<chartStart || r.time>now) return;
+    var x=X(r.time), y=glucoseY(r.value);
+    glucose += (glucoseCount?" L":"M")+x.toFixed(1)+","+y.toFixed(1); glucoseCount++;
+  });
+  var iobPast=240*60*1000, iobFuture=240*60*1000;
+  if(ui.model==="profile"){
+    var profile=state.settings.profile.slice().sort(function(a,b){return a[0]-b[0];});
+    if(profile.length) iobFuture=Math.min(240,Math.max(0,profile[profile.length-1][0]))*60*1000;
+  }else if(ui.model==="exp"){
+    var exp=state.settings.exp || DEFAULT_SETTINGS.exp;
+    iobFuture=Math.min(240,Math.max(0,exp.dur))*60*1000;
+  }
+  iobPast=Math.min(iobPast,iobFuture);
+  var iobPts=[], iobMax=0, iobN=96;
+  for(var i=0;i<=iobN;i++){
+    var t=now-iobPast+(iobPast+iobFuture)*i/iobN, y=iobAt(t);
+    iobPts.push([t,y]); if(y>iobMax) iobMax=y;
+  }
+  iobMax=Math.max(iobMax,1);
+  function iobY(y){ return bottom-(bottom-top)*y/iobMax; }
+  var iobD=""; if(iobPts.length) iobD="M"+X(iobPts[0][0]).toFixed(1)+","+iobY(iobPts[0][1]).toFixed(1);
+  for(i=1;i<iobPts.length;i++) iobD+=" L"+X(iobPts[i][0]).toFixed(1)+","+iobY(iobPts[i][1]).toFixed(1);
+  var nowX=X(now);
   var svg = document.getElementById("curve");
   svg.innerHTML =
     '<line x1="'+left+'" y1="'+bottom+'" x2="'+right+'" y2="'+bottom+'" stroke="var(--line)"/>'+
-    '<path d="'+area+'" fill="var(--curve-fill)"/>'+
-    '<path d="'+d+'" fill="none" stroke="var(--curve)" stroke-width="3" stroke-linejoin="round"/>'+
-    '<line x1="'+X(N/2)+'" y1="'+top+'" x2="'+X(N/2)+'" y2="'+bottom+'" stroke="var(--ink)" stroke-width="1.5"/>'+
-    '<text class="axis" x="'+left+'" y="104">vor 2 Std.</text>'+
-    '<text class="axis" x="'+X(N/2)+'" y="104" text-anchor="middle">jetzt</text>'+
-    '<text class="axis" x="'+right+'" y="104" text-anchor="end">in 2 Std.</text>';
+    (glucoseCount?'<path d="'+glucose+'" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round"/>':'')+
+    (iobD?'<path d="'+iobD+'" fill="none" stroke="var(--curve)" stroke-width="3" stroke-linejoin="round"/>':'')+
+    '<line x1="'+nowX+'" y1="'+top+'" x2="'+nowX+'" y2="'+bottom+'" stroke="var(--ink)" stroke-width="1.5"/>'+
+    '<text class="axis" x="'+left+'" y="104">vor '+chartHours+' Std.</text>'+
+    '<text class="axis" x="'+nowX+'" y="104" text-anchor="middle">jetzt</text>'+
+    '<text class="axis" x="'+right+'" y="104" text-anchor="end">+4 Std.</text>';
 }
 
 function renderSlots(){
@@ -447,6 +473,7 @@ function renderSettings(){
   var rb = document.getElementById("refBolus"); rb.value = fmt(S.refBolus,1);
   document.getElementById("modelSel").value = S.model;
   if(document.activeElement!==document.getElementById("keepDays")) document.getElementById("keepDays").value = String(S.keepDays||3);
+  if(document.activeElement!==document.getElementById("chartHours")) document.getElementById("chartHours").value = String(S.chartHours||8);
   renderAlgo();
   renderExp();
   document.getElementById("stepSel").value = String(S.step);
@@ -987,7 +1014,7 @@ window.addEventListener("online", function(){ ghSync(); });
 
 // ---------- Glukose-Sensor (eigener REST-Dienst) ----------
 var CGM_KEY = "bolusrechner-cgm";
-var cgm = {url:"", key:"", timeout:60, poll:150, last:null, lastError:"", lastOk:0};
+var cgm = {url:"", key:"", timeout:60, poll:150, last:null, history:[], lastError:"", lastOk:0};
 var cgmTimer = null, cgmBusy = false;
 var TREND = {doubleup:"⇈", singleup:"↑", fortyfiveup:"↗", flat:"→", fortyfivedown:"↘", singledown:"↓", doubledown:"⇊",
              "1":"⇈", "2":"↑", "3":"↗", "4":"→", "5":"↘", "6":"↓", "7":"⇊"};   // Dexcom liefert den Trend teils auch als Zahl
@@ -1019,9 +1046,44 @@ function cgmReady(){ return /^https?:\/\//i.test(cgm.url||""); }
 function cgmAgeMin(){ return cgm.last ? (Date.now()-cgm.last.time)/60000 : Infinity; }
 function cgmFresh(){ return cgm.last && cgmAgeMin() <= CGM_STALE_MIN; }
 var cgmGen = 0, cgmCtrl = null;
+var cgmHistoryGen = 0;
+function cgmHistoryUrl(){
+  var u=cgm.url||""; var parsed;
+  try{ parsed=new URL(u); }catch(e){ return ""; }
+  var path=parsed.pathname.replace(/\/+$/,"");
+  if(/\/api\/live-glucose$/i.test(path)) path=path.replace(/\/api\/live-glucose$/i,"/api/glucose-history");
+  else path="/api/glucose-history";
+  parsed.pathname=path; parsed.search="";
+  return parsed.toString();
+}
+async function fetchCgmHistory(){
+  if(!cgmReady()) return;
+  var gen=++cgmHistoryGen;
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var to=setTimeout(function(){ if(ctrl) ctrl.abort(); }, Math.max(5,+cgm.timeout||60)*1000);
+  var k=cleanSecret(cgm.key), hdr={"Accept":"application/json"};
+  if(k) hdr["X-Api-Key"]=k;
+  try{
+    var res=await fetch(cgmHistoryUrl(),{cache:"no-store",signal:ctrl?ctrl.signal:undefined,headers:hdr});
+    if(gen!==cgmHistoryGen) return;
+    if(!res.ok) return;
+    var j=await res.json();
+    if(gen!==cgmHistoryGen || j.success!==true || !Array.isArray(j.readings)) return;
+    cgm.history=j.readings.map(function(r){
+      return {value:Math.round(Number(r.value)),trend:String(r.trend||"").toLowerCase(),time:Number(r.time)};
+    }).filter(function(r){ return isFinite(r.value)&&r.value>=20&&r.value<=600&&isFinite(r.time); })
+      .sort(function(a,b){return a.time-b.time;});
+    saveCgm(); renderIOB();
+  }catch(e){
+    // Der Verlauf ist optional; Fehler hier durfen den bestehenden Live-Abruf nicht ersetzen.
+  }finally{
+    clearTimeout(to);
+  }
+}
 // force = true: laufenden Abruf abbrechen und mit den aktuellen Einstellungen neu starten
 async function fetchCgm(force){
   if(!cgmReady()) return;
+  fetchCgmHistory();
   if(cgmBusy && !force) return;
   if(cgmBusy && cgmCtrl) cgmCtrl.abort();
   var gen = ++cgmGen;
@@ -1113,9 +1175,18 @@ function saveCgmForm(){
   var key = cleanSecret(document.getElementById("cgmKey").value);
   var parsedUrl;
   try{ parsedUrl = new URL(u); }catch(e){ parsedUrl = null; }
-  var localHost = parsedUrl && ["localhost", "127.0.0.1", "[::1]", "::1"].indexOf(parsedUrl.hostname) !== -1;
+  var hostname = parsedUrl && parsedUrl.hostname;
+  var isPrivateIpv4 = false;
+  if(hostname && hostname === location.hostname){
+    var octets = hostname.split(".");
+    if(octets.length===4 && octets.every(function(part){ return /^\d+$/.test(part) && Number(part)<=255; })){
+      var first = Number(octets[0]), second = Number(octets[1]);
+      isPrivateIpv4 = first===10 || (first===192 && second===168) || (first===172 && second>=16 && second<=31);
+    }
+  }
+  var localHost = parsedUrl && (["localhost", "127.0.0.1", "[::1]", "::1"].indexOf(hostname) !== -1 || isPrivateIpv4);
   if(!parsedUrl || (parsedUrl.protocol !== "https:" && !(parsedUrl.protocol === "http:" && localHost))){
-    cgmFormError("Bitte eine https-Adresse oder lokal http://localhost bzw. http://127.0.0.1 eingeben"); return false;
+    cgmFormError("Bitte https oder lokal http://localhost, http://127.0.0.1 bzw. dieselbe private PC-IP verwenden"); return false;
   }
   if(!(to>=5 && to<=120)){ cgmFormError("Timeout: 5 bis 120 Sekunden"); return false; }
   if(!(po>=30 && po<=3600)){ cgmFormError("Polling: 30 bis 3600 Sekunden"); return false; }
@@ -1134,7 +1205,7 @@ document.getElementById("cgmNow").addEventListener("click", function(){
 });
 document.getElementById("cgmOff").addEventListener("click", function(){
   confirmDlg("Sensor-Anbindung entfernen?", "URL, API-Schlüssel und letzter Wert werden von diesem Gerät gelöscht.", "Entfernen", function(){
-    clearInterval(cgmTimer); cgm = {url:"", key:"", timeout:60, poll:150, last:null, lastError:"", lastOk:0}; saveCgm(); renderCgmForm(); toast("Entfernt");
+    clearInterval(cgmTimer); cgm = {url:"", key:"", timeout:60, poll:150, last:null, history:[], lastError:"", lastOk:0}; saveCgm(); renderCgmForm(); toast("Entfernt");
   });
 });
 document.getElementById("cgm").addEventListener("click", function(){ if(cgmReady()) fetchCgm(true); });
@@ -1322,6 +1393,14 @@ document.getElementById("keepDays").addEventListener("change", function(e){
     return;
   }
   apply();
+});
+document.getElementById("chartHours").addEventListener("change", function(e){
+  var v=Math.round(num(e.target.value));
+  if(!(v>=2 && v<=24)){ toast("Bitte 2 bis 24 Stunden eingeben"); e.target.value=String(state.settings.chartHours||8); return; }
+  state.settings.chartHours=v;
+  persist("settings");
+  renderIOB();
+  toast("BZ-Verlauf: "+v+" Stunden");
 });
 document.getElementById("modelSel").addEventListener("change", function(e){ state.settings.model = e.target.value; ui.model = e.target.value; persist("settings"); renderAlgo(); renderIOB(); renderCalc(); renderRecent(); renderLog(); });
 document.getElementById("stepSel").addEventListener("change", function(e){ state.settings.step = +e.target.value; persist("settings"); renderCalc(); });
